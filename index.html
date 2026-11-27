@@ -1,0 +1,61 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>ملف ليان (نموذج)</title>
+<style>
+:root{--bg:#111314;--ink:#e6e0d0;--mute:#9aa29d;--tape:#e8c23a;--red:#b0483c;--ok:#5f9c7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo','Noto Kufi Arabic',system-ui,sans-serif;line-height:1.7}
+.tape{height:26px;background:repeating-linear-gradient(-45deg,var(--tape) 0 14px,#16181a 14px 28px);border-block:2px solid #16181a}
+main{max-width:480px;margin:0 auto;padding:12px}h1{font-size:19px;margin:8px 0 2px}.sub,.tag{color:var(--mute);font-size:12px}
+.file{display:flex;gap:10px;align-items:center;margin:10px 0;padding:10px;background:#181b1c;border:1px solid #2a2f31}.file img{width:56px;height:56px;object-fit:cover;border:2px solid var(--tape)}.file b{color:var(--tape)}
+.card{padding:12px;background:#1a1d1e;border:1px solid #33393b;border-inline-start:4px solid var(--tape);font-size:15px;margin-top:10px}
+.real{border-inline-start-color:#7a8388;background:#17191a}.night{border-inline-start-color:#5a6fa0;background:#141720}
+button{font:inherit;color:var(--ink);background:#1b2022;border:1px solid #384043;padding:10px 8px;min-height:46px}button:disabled{opacity:.35}
+.opt{display:block;width:100%;text-align:right;margin-top:8px}.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}.go{width:100%;margin-top:10px;border-color:var(--tape);color:var(--tape)}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.hud div{background:#181b1c;border:1px solid #2a2f31;padding:4px 8px;font-size:12px;color:var(--mute)}.hud b{display:block;color:var(--ink);font-size:14px}
+.chip{display:inline-block;padding:0 7px;font-size:11px;border:1px solid var(--tape);color:var(--tape);margin-inline-end:5px}.chip.s{border-color:var(--ok);color:var(--ok)}.chip.h{border-color:var(--red);color:var(--red)}
+.sel{border-color:var(--tape)}.fiction{color:var(--tape);font-size:12px}.win{border-inline-start-color:var(--ok)}.lose{border-inline-start-color:var(--red)}
+</style><div class="tape"></div><main id="app"></main>
+<script type="module">
+import {ALIAS,PLACES,EVID,PROOFS,TONES,PERIODS,OBJ,REALITY,PER_DAY,LEVELS,DEEP,placesOf,night,morning} from './data.js';import * as G from './game.js';
+const Q=new URLSearchParams(location.search),A=document.getElementById('app');
+let LV='normal',st=G.newGame(),scr='intro',res=null,tonePick=null,pres=[],ans={},tr=null;
+const GR={solid:['موثق','s'],weak:['شهادة',''],hearsay:['سماع','h']};
+const head=()=>`<h1>ملف ${ALIAS}</h1><div class="sub">لعبة تحقيق خيالية. نموذج محلي، مش منشور.</div><div class="file"><img src="portrait.jpg" alt=""><div><b>${ALIAS}</b><div class="tag">شخصية خيالية بإسم مستعار. رسم تخيلي.</div></div></div>`;
+const hud=()=>{const d=G.day(st);return `<div class="hud"><div>اليوم<b>${Math.min(d,LEVELS[LV].D+1)} من ${LEVELS[LV].D+1}</b></div><div>الوقت<b>${G.over(st)?'انتهى':PERIODS[G.period(st)]}</b></div><div>الجلسة بعد<b>${Math.max(0,LEVELS[LV].D+1-d)} يوم</b></div></div>`};
+const chip=e=>`<span class="chip ${GR[EVID[e].g][1]}">${GR[EVID[e].g][0]}</span>`;
+const ev=e=>`<div class="card"><b>${EVID[e].n}</b> ${chip(e)}<div class="tag">${EVID[e].d}</div></div>`;
+function draw(){let h=head();
+ if(scr==='intro')A.innerHTML=h+`<div class="card"><div class="fiction">الحكاية دي خيالية، مستوحاة من نمط حقيقي. الشخصيات والأماكن والمحكمة والأدلة كلها متألفة.</div><p>ليان طالبة جامعية اتقتلت، والمتهم محبوس. فريق التحقيق بيجهز ملف الأدلة قبل جلسة المحكمة.</p><p>كل يوم فيه ٣ فترات: الصبح والضهر والمسا. بتروحوا أماكن، تقابلوا شهود، تطلبوا سجلات، وبعدين بتنوموا والوقت بيعدّي. بعض الأماكن بتقفل وبعض الشهود بيرفضوا لو اتكلمتوا معاهم بضغط.</p><p>لو الأدلة يوم الجلسة مش كفاية، القضية بتتخسر. اللعبة مش بتعرض أي مشهد من الحادثة.</p></div><div class="card"><b>اختاروا المستوى</b>${Object.entries(LEVELS).map(([k,v])=>`<button class="opt ${k===LV?'sel':''}" data-lv="${k}"><b>${v.name}</b> <span class="tag">· حوالي ${v.min} دقيقة</span><div class="tag">${v.desc}</div></button>`).join('')}<div class="tag">الوقت تقدير حسب القراءة والقرارات، وبيختلف من لاعب للتاني.</div></div><button class="go" id="s">نبدأ التحقيق (${LEVELS[LV].name})</button>`,A.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv;draw()}),document.getElementById('s').onclick=()=>{st=G.newGame(LV);pres=[];scr='board';draw()};
+ else if(scr==='board'){if(G.over(st)){scr='trialpick';return draw()}
+  const d=G.day(st),first=G.period(st)===0;
+  A.innerHTML=h+hud()+(first?`<div class="card night">${morning(d,LV)}</div>`:'')+`<div class="card"><b>نروح فين؟</b><div class="tag">الأدلة اللي معاكم: ${st.items.length}${st.pend.length?' (وسجل في الطريق)':''}</div>`+placesOf(LV).map(id=>{const [ok,why]=G.avail(st,id);return `<button class="opt" data-p="${id}" ${ok?'':'disabled'}>${PLACES[id].n} <span class="tag">(${PLACES[id].cost===2?'فترتين':'فترة'})${ok?'':' · '+why}</span></button>`}).join('')+`</div><div class="row"><button id="ev">لوحة الأدلة (${st.items.length})</button><button id="tr" ${st.slot>0?'':'disabled'}>نروح الجلسة دلوقتي</button></div>`;
+  A.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{res={id:b.dataset.p};scr='scene';draw()});document.getElementById('ev').onclick=()=>{scr='evidence';draw()};document.getElementById('tr').onclick=()=>{scr='trialpick';draw()}}
+ else if(scr==='scene'){const p=PLACES[res.id];
+  if(!res.out){A.innerHTML=h+hud()+`<div class="card"><b>${p.n}</b><p>${p.intro}</p>${p.tone?`<div class="tag">إزاي هتكلموه؟</div>`+Object.entries(TONES).map(([k,v])=>`<button class="opt" data-t="${k}">${v}</button>`).join(''):`<button class="opt" data-t="-">نكمل</button>`}</div><button class="opt" id="bk">رجوع</button>`;
+   A.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const r=G.act(st,res.id,b.dataset.t==='-'?null:b.dataset.t),before=G.day(st);st=r.st;res={id:res.id,out:r,nd:G.day(st)>before};draw()});document.getElementById('bk').onclick=()=>{scr='board';draw()}}
+  else{const o=res.out,canDeep=LV==='hard'&&DEEP[res.id]&&o.got.length&&!res.dd;
+   A.innerHTML=h+hud()+`<div class="card ${o.kind==='bad'?'lose':''}"><b>${p.n}</b><p>${o.text}</p>${o.got.map(ev).join('')}</div>`+(canDeep?`<div class="card"><div class="tag">سؤال متابعة؟</div>${[['n','هادي'],['l','موجّه'],['i','اقتحامي']].map(([k])=>`<button class="opt" data-d="${k}">${DEEP[res.id][k]}</button>`).join('')}<button class="opt" data-d="x">نسيب الشاهد في حاله</button></div>`:(res.dd?`<div class="card"><p>${res.dd}</p></div>`:''))+(canDeep?'':`<button class="go" id="nx">${res.nd&&!G.over(st)?'نكمل لبكرة':'نكمل'}</button>`);
+   A.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.d==='x'){res.dd='سبتوا الشاهد يمشي.'}else{const r=G.deep(st,res.id,b.dataset.d);st=r.st;res.dd=r.text}draw()});
+   if(!canDeep)document.getElementById('nx').onclick=()=>{if(res.nd&&!G.over(st)){scr='night'}else scr='board';draw()}}}
+ else if(scr==='night'){const d=G.day(st);A.innerHTML=h+hud()+`<div class="card night"><b>الليل</b><p>${night(d-1,LV)}</p>${st.log.slice(-3).some(x=>x.startsWith('arrive'))?'<p>وصلكم سجل الرسائل والمكالمات.</p>':''}</div><button class="go" id="nx">نصحى</button>`;document.getElementById('nx').onclick=()=>{scr='board';draw()}}
+ else if(scr==='evidence'){A.innerHTML=h+hud()+`<div class="card"><b>لوحة الأدلة</b><div class="tag">موثق أقوى من شهادة، والسماع مش بيحسب. محتاجين دليل كفاية لكل إثبات من الأربعة.</div></div>`+(st.items.length?st.items.map(ev).join(''):'<div class="card">لسه مفيش.</div>')+`<button class="go" id="bk">رجوع</button>`;document.getElementById('bk').onclick=()=>{scr='board';draw()}}
+ else if(scr==='trialpick'){A.innerHTML=h+`<div class="card night"><b>يوم الجلسة</b><p>القاضي في المحكمة المتخيلة بيسأل عن الأدلة. اختاروا لحد ${LEVELS[LV].max} أدلة تقدموها.</p></div>`+st.items.map(e=>`<button class="opt ${pres.includes(e)?'sel':''}" data-e="${e}">${EVID[e].n} ${chip(e)}</button>`).join('')+`<div class="tag">${pres.length} من ${LEVELS[LV].max} مختارة</div><button class="go" id="ok" ${pres.length?'':'disabled'}>نقدم الأدلة</button>`;
+  A.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;pres=pres.includes(e)?pres.filter(x=>x!==e):(pres.length<LEVELS[LV].max?pres.concat(e):pres);draw()});document.getElementById('ok').onclick=()=>{ans={};scr='obj';draw()}}
+ else if(scr==='obj'){const os=G.objections(st,pres),o=os.find(x=>!ans[x]);
+  if(!o){tr=G.trial(st,pres,ans);scr='end';return draw()}
+  A.innerHTML=h+`<div class="card night"><div class="tag">اعتراض ${os.indexOf(o)+1} من ${os.length}</div><b>${OBJ[o].q}</b>`+OBJ[o].opts.map(x=>{const ok=G.optOK(o,x,pres);return `<button class="opt ${ok?'':'no'}" data-o="${o}:${x.id}" ${ok?'':'disabled'}>${x.t}${ok?'':'<div class="tag">مفيش دليل مقدم يغطي ده.</div>'}</button>`}).join('')+`</div>`;
+  A.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const[x,y]=b.dataset.o.split(':');ans[x]=y;draw()})}
+ else if(scr==='end'){const t=tr,E={win:['كسبتم القضية','المحكمة المتخيلة قبلت الأدلة وحكمت بإدانة المتهم. الإثباتات الأربعة اتأكدت بأدلة كفاية.','win'],partial:['الجلسة اتأجلت','الأدلة قوية، لكن الدفاع كسب اعتراضات أو الملف ما اتسجلش رسميًا. القاضي أجّل الجلسة لإعادة الفحص.',''],lose:['خسرتوا القضية: الأدلة مش كفاية','القاضي المتخيل حفظ القضية لعدم كفاية الأدلة.','lose']}[t.res];
+  const hint={P1:'روحوا مكتب الأمن أو البيت أو القسم عشان تثبتوا التتبع.',P2:'طلب سجل الرسائل أو البلاغات بيثبت التهديدات.',P3:'سجل بوابة الجامعة هو اللي بيثبت الحضور، وبيتنقل بعد اليوم التالت.',P4:'صاحبة ليان ممكن تدل على مكان بيثبت التخطيط، وسجل الرسائل بيدعمه.'};
+  A.innerHTML=h+`<div class="card ${E[2]}"><b>${E[0]}</b><p>${E[1]}</p><ul class="tag" style="list-style:none;padding:0">${Object.keys(PROOFS).map(k=>`<li>${t.sc[k]>=2?'✔ اتثبت':'✖ ما اتثبتش'}: ${PROOFS[k]}</li>`).join('')}</ul>${st.filed?'':'<div class="tag">الملف ما اتسجلش في قلم الكتاب.</div>'}${t.lost?`<div class="tag">اعتراضات الدفاع اللي خسرتوها: ${t.lost}</div>`:''}</div>`+(t.res!=='win'?`<div class="card"><b>اللي فاتكم</b><ol>${t.missing.map(k=>`<li>${hint[k]}</li>`).join('')}${st.filed?'':'<li>سجلوا الملف في قلم الكتاب قبل اليوم الخامس.</li>'}</ol></div>`:'')+`<div class="card"><div class="tag">الرعاية بالشهود: ${st.care>=0?'كويسة':'محتاجة اهتمام أكتر'}</div></div><button class="go" id="rl">الحقايق الحقيقية</button><button class="opt" id="ag">نلعب تاني</button>`;
+  document.getElementById('rl').onclick=()=>{scr='real';draw()};document.getElementById('ag').onclick=()=>{st=G.newGame();pres=[];scr='board';draw()}}
+ else if(scr==='real')A.innerHTML=h+`<div class="card real"><b>من الواقع</b><div class="tag">ده كله من تقارير حقيقية، مش من اللعبة. اللعبة نفسها خيالية.</div><ol>${REALITY.map(r=>`<li>${r[0]}<div class="tag">المصدر: ${r[1]}</div></li>`).join('')}</ol><div class="tag">الحالة بتاريخ المصادر. ده مش استشارة قانونية.</div></div><button class="go" id="bk">رجوع</button>`,document.getElementById('bk').onclick=()=>{scr='end';draw()}}
+// test hooks: do=place:tone,... ; view=evidence|trialpick|end|real|night ; pres=E1,E4 ; ans=a,a,a
+LV=Q.get('lv')||LV;st=G.newGame(LV);
+for(const c of (Q.get('do')||'').split(',').filter(Boolean)){const[i,t]=c.split(':');st=G.act(st,i,t==='-'||!t?null:t).st}
+if(Q.get('do')||Q.get('view'))scr=Q.get('view')||'board';
+if(Q.get('pres'))pres=Q.get('pres').split(',');
+if(Q.get('ans')){const os=G.objections(st,pres);Q.get('ans').split(',').forEach((a,i)=>ans[os[i]]=a);}
+if(Q.get('scene')){res={id:Q.get('scene')};scr='scene';if(Q.get('tone')){const r=G.act(st,res.id,Q.get('tone')==='-'?null:Q.get('tone'));st=r.st;res={id:res.id,out:r}}}
+if(scr==='end'){tr=G.trial(st,pres,ans)}
+draw();
+</script>
