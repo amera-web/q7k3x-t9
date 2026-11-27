@@ -33,15 +33,15 @@ const Q=new URLSearchParams(location.search),A=document.getElementById('app');
 let LV='normal',st=G.newGame(),scr='intro',res=null,tonePick=null,pres=[],ans={},tr=null;
 const GR={solid:['موثق','s'],weak:['شهادة',''],hearsay:['سماع','h']};
 const head=()=>`<h1>ملف ${ALIAS}</h1><div class="sub">لعبة تحقيق خيالية. نسخة تجربة.</div><div class="file"><img data-k="portrait" alt=""><div><b>${ALIAS}</b><div class="tag">شخصية خيالية بإسم مستعار. رسم تخيلي.</div></div></div>`;
-const VID=new Proxy({},{get:(_,k)=>typeof k==='string'});
-const CH={security:['sami','عم سامي'],friend:['salma','سلمى'],shop:['shop','صاحب المحل'],neighbor:['neighbor','الجارة']};
+const VID=new Proxy({},{get:(_,k)=>typeof k==='string'&&k.startsWith('ch-')});
+const CH={security:['sami','عم سامي'],friend:['salma','سلمى'],shop:['shop','صاحب المحل'],neighbor:['neighbor','الجارة'],professor:['professor','الدكتورة'],press:['press','الصحفي'],admin:['admin','موظفة الإدارة'],police:['police','ضابط القسم']};
 const port=(k,n)=>`<div class="pc"><div class="scene sq"><img data-k="ch-${k}" alt=""><video class="lp" muted loop playsinline data-k="ch-${k}"></video></div><div class="tag">${n}</div></div>`;
 const IMG=new Proxy({},{get:(_,k)=>typeof k==='string'?`img/${k}.webp`:undefined});
 const SND={on:false,ctx:null,g:null};
 const art=(k,cls,cap)=>`<div class="scene ${cls||''}"><img data-k="${k}" alt="">${VID[k]?`<video class="lp" muted loop playsinline data-k="${k}"></video>`:''}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 const noVid=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||'')));
 const startVids=()=>{document.querySelectorAll('img[data-k]').forEach(i=>{if(!i.getAttribute('src')&&M.s[i.dataset.k])i.src=M.s[i.dataset.k]});if(noVid())return;document.querySelectorAll('video.lp').forEach(v=>{const s=M.v[v.dataset.k];if(s&&!v.getAttribute('src')){v.src=s;v.oncanplay=()=>{v.style.opacity=1;v.play().catch(()=>{})}}})};
-const loadM=()=>{['s1','s2','s3','v1','v2','v3','v4'].forEach(n=>{const s=document.createElement('script');s.src='m-'+n+'.js';s.async=true;s.onload=startVids;document.head.appendChild(s)})};
+const loadM=()=>{['s1','s2','s3','v1','v2','v3','v4','v5'].forEach(n=>{const s=document.createElement('script');s.src='m-'+n+'.js';s.async=true;s.onload=startVids;document.head.appendChild(s)})};
 const sound=()=>{if(!SND.ctx){const c=SND.ctx=new (window.AudioContext||window.webkitAudioContext)();const g=SND.g=c.createGain();g.gain.value=0;g.connect(c.destination);[110,164.8,220].forEach((f,i)=>{const o=c.createOscillator(),l=c.createGain();o.type='sine';o.frequency.value=f;l.gain.value=.05/(i+1);o.connect(l);l.connect(g);o.start()});const n=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.5;const s=c.createBufferSource();s.buffer=n;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const l=c.createGain();l.gain.value=.12;s.connect(f);f.connect(l);l.connect(g);s.start()}
 SND.on=!SND.on;SND.ctx.resume();SND.g.gain.linearRampToValueAtTime(SND.on?.35:0,SND.ctx.currentTime+.8);const b=document.getElementById('snd');if(b)b.textContent=SND.on?'🔊 الصوت شغال':'🔇 الصوت مقفول'};
  const hud=()=>{const d=G.day(st);return `<div class="hud"><div>اليوم<b>${Math.min(d,LEVELS[LV].D+1)} من ${LEVELS[LV].D+1}</b></div><div>الوقت<b>${G.over(st)?'انتهى':PERIODS[G.period(st)]}</b></div><div>الجلسة بعد<b>${Math.max(0,LEVELS[LV].D+1-d)} يوم</b></div></div>`};
@@ -83,4 +83,4 @@ if(Q.get('scene')){res={id:Q.get('scene')};scr='scene';if(Q.get('tone')){const r
 if(scr==='end'){tr=G.trial(st,pres,ans)}
 const sb=document.createElement('button');sb.id='snd';sb.textContent='🔇 الصوت مقفول';sb.onclick=sound;document.body.appendChild(sb);
 const _d=draw;draw=function(){_d();startVids()};draw();loadM();
- </script>
+</script>
